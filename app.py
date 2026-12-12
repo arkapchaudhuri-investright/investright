@@ -1533,12 +1533,13 @@ def admin_analytics():
     with get_conn() as conn:
         built = conn.execute("SELECT COUNT(*) c FROM sessions").fetchone()["c"]
         kpis = analytics.overview(conn, include_bots, win)
-        steps_of = geo = pages = funnel = sessions = journey_meta = None
+        steps_of = geo = pages = funnel = sessions = journey_meta = accounts = None
         chart = ""
         if sid:
             journey_meta, steps_of = analytics.session_journey(conn, sid)
         else:
             funnel = analytics.funnel(conn, include_bots, win)
+            accounts = analytics.accounts(conn)
             sessions = analytics.recent_sessions(conn, include_bots, win, limit=120)
             geo = analytics.geo_breakdown(conn, include_bots, win, by="city", limit=30)
             pages = analytics.top_pages(conn, include_bots, win, limit=15)
@@ -1552,11 +1553,15 @@ def admin_analytics():
             return ts
     for s in (sessions or []):
         s["start_local"] = _local(s["started_at"])
+    for a in (accounts or []):
+        a["created_local"] = _local(a["created_at"])
+        a["last_local"] = _local(a["last_seen"]) if a["last_seen"] else None
     for st in (steps_of or []):
         st["ts_local"] = _local(st["ts"])
     return render_template(
         "analytics.html", key=key, include_bots=include_bots, built=built,
         kpis=kpis, funnel=funnel, sessions=sessions, geo=geo, pages=pages,
+        accounts=accounts,
         journey_meta=journey_meta, steps=steps_of,
         period=period, periods=analytics.PERIODS, win=win,
         dt_from=raw_from, dt_to=raw_to, chart=chart,

@@ -288,6 +288,34 @@
     </div>
   </div>
 
+  {% if accounts %}
+  <h2>Accounts <span class="asof">— every sign-up, all time, whatever the range above</span></h2>
+  <div class="an-wrap">
+    <table class="an-tbl">
+      <thead><tr>
+        <th>Email</th><th>Signed up</th><th>Visits signed in</th><th>Pages</th>
+        <th>Time</th><th>Last seen</th><th>Saved</th><th></th>
+      </tr></thead>
+      <tbody>
+        {% for a in accounts %}
+        <tr class="{{ 'bot' if not a.visits or (a.pages < 2 and a.seconds < 10) }}">
+          <td>{{ a.email }}</td>
+          <td data-sort="{{ a.created_at }}">{{ a.created_local }}</td>
+          <td>{{ a.visits }}</td>
+          <td>{{ a.pages }}</td>
+          <td>{{ dur(a.seconds) }}</td>
+          <td>{{ a.last_local or '—' }}</td>
+          <td>{{ a.watching }} watched · {{ a.holdings }} held</td>
+          <td>{% if a.longest_id %}<a href="{{ base }}{{ keep }}&s={{ a.longest_id|urlencode }}">longest visit →</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="asof an-note">Counts only what was logged while signed in. A greyed
+    row never got past one page, which is how scripted sign-ups look.</p>
+  {% endif %}
+
   <h2>Recent visits <span class="asof">— click a heading to sort, a row for the full journey</span></h2>
   <div class="an-wrap">
     <table class="an-tbl">

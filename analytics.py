@@ -544,6 +544,26 @@ def recent_sessions(conn, include_bots=False, win=None, limit=100):
     return [dict(r) for r in rows]
 
 
+def accounts(conn):
+    """Every account with its signed-in activity, for the dashboard's Accounts
+    panel. Deliberately ignores the reporting window, the bot filter and the
+    recent-visits cap: there are only a handful of accounts, and the question
+    it answers ("what did this person do?") shouldn't depend on scrolling back
+    far enough. Activity is what was logged while signed in; anything the same
+    person did signed out is in Recent visits under their visitor cookie."""
+    rows = conn.execute(
+        "SELECT u.id, u.email, u.created_at, u.weekly_email, u.terms_version, "
+        " COUNT(s.id) visits, COALESCE(SUM(s.pages), 0) pages, "
+        " COALESCE(SUM(s.duration_s), 0) seconds, MAX(s.started_at) last_seen, "
+        " (SELECT s2.id FROM sessions s2 WHERE s2.user_id = u.id "
+        "   ORDER BY s2.duration_s DESC, s2.started_at DESC LIMIT 1) longest_id, "
+        " (SELECT COUNT(*) FROM user_watchlist w WHERE w.user_id = u.id) watching, "
+        " (SELECT COUNT(*) FROM holdings h WHERE h.user_id = u.id) holdings "
+        "FROM users u LEFT JOIN sessions s ON s.user_id = u.id "
+        "GROUP BY u.id ORDER BY u.created_at DESC").fetchall()
+    return [dict(r) for r in rows]
+
+
 def session_journey(conn, session_id):
     """The ordered page-by-page journey for one visit, with per-page dwell (the
     gap to the next event, capped; last page = None). Returns (meta, steps)."""
